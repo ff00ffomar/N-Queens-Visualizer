@@ -1,37 +1,41 @@
-"""Turns the DFS search into a stream of events the interface can animate."""
+"""One search run: its own board copy, the move stream and the counters."""
 
-# count_queens, is_valid_solution and threatening_pairs are re-exported here
-# because main.py reads them off this module.
-from board import (EMPTY, count_queens, is_valid_solution, make_empty_board,
-                   threatening_pairs)
+from board import Board
 from dfs import dfs
 
 
-def solve_steps(n, start_board=None):
-    """Yield one event per search step: start, try, place, backtrack,
-    solution, dead_end, done. Every event carries a board snapshot and the
-    running stats."""
-    board = make_empty_board(n) if start_board is None else list(start_board)
-    stats = {"explored": 0, "backtracks": 0, "solutions": 0}
+class Search:
+    def __init__(self, n, stats, start=None):
+        self.board = Board(n, start)
+        self.stats = stats
+        self.moves = dfs(self.board, [c for c in self.board.cols
+                                      if c != Board.EMPTY], 0)
+        self.finished = False
 
-    yield {"type": "start", "board": board[:], "stats": dict(stats)}
+    def next_event(self):
+        """Next event dict, or None once the search is over."""
+        if self.finished:
+            return None
+        try:
+            move = next(self.moves)
+        except StopIteration:
+            self.finished = True
+            return self.event("done")
 
-    for move in dfs([c for c in board if c != EMPTY], board, 0):
         kind = move[0]
-        event = {"type": kind}
-
         if kind == "try":
-            stats["explored"] += 1
-            event.update(row=move[1], col=move[2], safe=move[3])
-        elif kind in ("place", "backtrack"):
-            if kind == "backtrack":
-                stats["backtracks"] += 1
-            event.update(row=move[1], col=move[2])
+            self.stats["explored"] += 1
+        elif kind == "backtrack":
+            self.stats["backtracks"] += 1
         elif kind == "solution":
-            stats["solutions"] += 1
+            self.stats["solutions"] += 1
 
-        event["board"] = board[:]
-        event["stats"] = dict(stats)
-        yield event
+        event = self.event(kind)
+        if kind in ("try", "place", "backtrack"):
+            event["row"], event["col"] = move[1], move[2]
+        if kind == "try":
+            event["safe"] = move[3]
+        return event
 
-    yield {"type": "done", "board": board[:], "stats": dict(stats)}
+    def event(self, kind):
+        return {"type": kind, "board": self.board.cols[:], "stats": dict(self.stats)}
