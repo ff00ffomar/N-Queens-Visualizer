@@ -1,39 +1,44 @@
-"""Board representation: one list of n columns, indexed by row.
-
-board[row] is the column of the queen in that row, or EMPTY when the row is
-still free.
-"""
-
-EMPTY = -1
+"""The board: one column per row, EMPTY when that row is still free."""
 
 
-def make_empty_board(n):
-    return [EMPTY] * n
+class Board:
+    EMPTY = -1
 
+    def __init__(self, n=8, cols=None):
+        self.n = n
+        self.cols = [self.EMPTY] * n if cols is None else list(cols)
 
-def count_queens(board):
-    return sum(1 for c in board if c != EMPTY)
+    def resize(self, n):
+        self.n = n
+        self.cols = [self.EMPTY] * n
 
+    def clear(self):
+        self.cols = [self.EMPTY] * self.n
 
-def threatens(r1, c1, r2, c2):
-    """True when queens on (r1, c1) and (r2, c2) attack each other."""
-    return r1 == r2 or c1 == c2 or abs(r1 - r2) == abs(c1 - c2)
+    def toggle(self, row, col):
+        self.cols[row] = self.EMPTY if self.cols[row] == col else col
 
+    def placed(self):
+        """(row, column) for every queen on the board."""
+        return [(r, c) for r, c in enumerate(self.cols) if c != self.EMPTY]
 
-def diagonal_clash(board, row, col):
-    """True when any queen already on the board attacks (row, col)."""
-    return any(c != EMPTY and threatens(r, c, row, col)
-               for r, c in enumerate(board))
+    def count(self):
+        return len(self.placed())
 
+    @staticmethod
+    def threatens(a, b):
+        """True when the queens at the (row, column) pairs a and b attack."""
+        return a[0] == b[0] or a[1] == b[1] or abs(a[0] - b[0]) == abs(a[1] - b[1])
 
-def threatening_pairs(board):
-    """Every pair of placed queens that attack each other."""
-    placed = [(r, c) for r, c in enumerate(board) if c != EMPTY]
-    return [(placed[i], placed[j])
-            for i in range(len(placed))
-            for j in range(i + 1, len(placed))
-            if threatens(*placed[i], *placed[j])]
+    def threats(self):
+        """Every pair of queens on the board that attack each other."""
+        spots = self.placed()
+        return [(a, b) for i, a in enumerate(spots) for b in spots[i + 1:]
+                if self.threatens(a, b)]
 
+    def clashes(self, row, col):
+        """True when a queen already on the board attacks (row, col)."""
+        return any(self.threatens((r, c), (row, col)) for r, c in self.placed())
 
-def is_valid_solution(board):
-    return count_queens(board) == len(board) and not threatening_pairs(board)
+    def is_solution(self):
+        return self.count() == self.n and not self.threats()
