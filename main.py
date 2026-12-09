@@ -176,8 +176,8 @@ class App:
         header.pack(fill="x", padx=18, pady=(14, 6))
         decor = Canvas(header, width=86, height=40, bg=BG, highlightthickness=0)
         decor.pack(side="left", padx=(0, 6))
-        Art(decor).circle(20, 20, 15)
-        Art(decor).circle(55, 21, 12)
+        for cx, cy, r in ((20, 20, 15), (55, 21, 12)):
+            Art(decor).circle(cx, cy, r)
         Label(header, text="INTELLIGENT N-QUEENS // PEACH EDITION", bg=BG, fg=WHITE, font=font(17, True)).pack(side="left")
         Label(root, text="DFS + Backtracking  |  chrome, obsidian & crimson", bg=BG, fg=LABEL_SILVER, font=font(10)).pack(anchor="w", padx=20)
 
@@ -193,8 +193,7 @@ class App:
         self.panel.say("Ready. Click a cell or press Start AI Solve.", CHROME)
 
     def new_search(self, keep_board):
-        self.stats = dict(NO_STATS)
-        self.start_time = time.perf_counter()
+        self.stats, self.start_time = dict(NO_STATS), time.perf_counter()
         self.search = Search(self.board.n, self.stats, list(self.board.cols) if keep_board else None)
 
     def next_event(self):
@@ -269,9 +268,7 @@ class App:
     def refresh_stats(self):
         for key in ("explored", "backtracks", "solutions"):
             self.panel.stats[key].set(str(self.stats[key]))
-        elapsed = 0.0
-        if self.start_time:
-            elapsed = (time.perf_counter() - self.start_time) * 1000.0
+        elapsed = (time.perf_counter() - self.start_time) * 1000.0 if self.start_time else 0.0
         self.panel.stats["time"].set("{:.1f} ms".format(elapsed))
 
     def on_click(self, event):
@@ -292,15 +289,13 @@ class App:
             self.panel.say("No conflicts so far. {} of {} Peaches placed.".format(count, self.board.n), SAFE_RING)
         else:
             self.panel.say("Keep editing.", CHROME)
-        self.stats = {"explored": 0, "backtracks": 0, "solutions": 1 if valid else 0}
-        self.start_time = 0.0
+        self.stats, self.start_time = {"explored": 0, "backtracks": 0, "solutions": 1 if valid else 0}, 0.0
         self.refresh_stats()
 
     def reset_board(self):
         self.running, self.search, self.hint, self.solutions = False, None, None, []
         self.board.clear()
-        self.stats = dict(NO_STATS)
-        self.start_time = 0.0
+        self.stats, self.start_time = dict(NO_STATS), 0.0
         self.view.draw(self.board)
         self.refresh_stats()
         self.panel.say("Board reset. Click cells or start the AI.", CHROME)
