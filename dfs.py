@@ -1,35 +1,25 @@
 """Depth-first search with backtracking, written as a generator of moves."""
 
-from board import EMPTY, diagonal_clash, is_valid_solution
+from board import Board
 
 
-def dfs(visited, board, row):
-    """Search from `row` down, yielding one move for every step taken.
-
-    Moves: ("try", row, col, safe), ("place", row, col),
-    ("backtrack", row, col), ("solution",) or ("dead_end",).
-    """
-    n = len(board)
-
-    while row < n and board[row] != EMPTY:   # skip rows the user already filled
+def dfs(board, visited, row):
+    """Yield one move per step: try, place, backtrack, then solution or dead_end."""
+    while row < board.n and board.cols[row] != Board.EMPTY:
         row += 1
 
-    if row == n:
-        yield ("solution",) if is_valid_solution(board) else ("dead_end",)
+    if row == board.n:
+        yield ("solution",) if board.is_solution() else ("dead_end",)
         return
 
-    for col in range(n):
-        safe = col not in visited and not diagonal_clash(board, row, col)
+    for col in range(board.n):
+        safe = col not in visited and not board.clashes(row, col)
         yield ("try", row, col, safe)
-        if not safe:
-            continue
-
-        visited.append(col)
-        board[row] = col
-        yield ("place", row, col)
-
-        yield from dfs(visited, board, row + 1)
-
-        board[row] = EMPTY
-        visited.pop()
-        yield ("backtrack", row, col)
+        if safe:
+            visited.append(col)
+            board.cols[row] = col
+            yield ("place", row, col)
+            yield from dfs(board, visited, row + 1)
+            board.cols[row] = Board.EMPTY
+            visited.pop()
+            yield ("backtrack", row, col)
